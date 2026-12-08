@@ -31,3 +31,16 @@
 Con un Apple ID gratuito la firma vence a los 7 días. Conecta el iPhone y vuelve a
 pulsar **Start** en Sideloadly con el mismo `.ipa` y el mismo Apple ID. Instalando
 encima, sin borrar la app, se conservan tus lugares marcados.
+
+## Versión web (GitHub Pages)
+
+Está en la carpeta `docs/`. Con el plan gratuito de GitHub, Pages exige que el
+repositorio sea **público**.
+
+1. En el repositorio: **Settings → Pages**.
+2. En *Build and deployment*, elige **Deploy from a branch**, rama `main`, carpeta `/docs`.
+3. Espera un par de minutos y abre `https://TU_USUARIO.github.io/brujula-ios/` en Safari.
+4. **Compartir → Añadir a pantalla de inicio**.
+
+La versión web usa los mapas de OpenStreetMap y la nativa usa Apple Maps, así que
+pueden mostrar locales distintos. Los lugares marcados no se comparten entre ambas.

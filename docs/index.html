@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>La Brújula Sedienta</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brújula">
+<meta name="theme-color" content="#0f2226">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{--mar:#0f2226;--mar2:#1b3a3f;--laton:#c69a4a;--laton2:#f0d08a;--perg:#ead9b0;--tinta:#2c1d10;--coral:#b5462f}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{height:100%;overflow:hidden;background:var(--mar)}
+  body{font-family:"Palatino","Palatino Linotype",Georgia,serif;color:var(--perg);
+    background:radial-gradient(circle at 50% 35%,var(--mar2),var(--mar) 75%)}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 8px)}
+  h1{font-size:21px;font-weight:700;letter-spacing:.04em;color:var(--laton2)}
+  #estado{font-size:13px;opacity:.8;margin-top:2px;min-height:17px;text-align:center}
+  #caja{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 0}
+  #caja svg{width:100%;height:100%;max-height:400px}
+  #ficha{width:100%;max-width:420px;text-align:center;background:var(--perg);color:var(--tinta);
+    border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 28px rgba(120,80,30,.35)}
+  #dist{font-size:34px;font-weight:700;line-height:1.1}
+  #nombre{font-size:17px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #detalle{font-size:13px;min-height:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .fila{display:flex;gap:8px;width:100%;max-width:420px;margin-top:8px}
+  button{font-family:inherit;font-size:14px;color:var(--perg);background:rgba(0,0,0,.25);
+    border:1px solid var(--laton);border-radius:10px;padding:10px 4px;flex:1}
+  button:disabled{opacity:.4}
+  #modos button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:8px 2px}
+  #modos button span{font-size:22px;line-height:1.2}
+  #modos button.activo{background:var(--laton);color:var(--tinta);font-weight:700}
+  #pie{font-size:10px;opacity:.55;margin-top:6px}
+  #inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:32px;text-align:center;background:radial-gradient(circle at 50% 35%,var(--mar2),var(--mar) 75%);z-index:5}
+  #inicio p{max-width:300px;line-height:1.45}
+  #zarpar{flex:none;font-size:22px;font-weight:700;padding:14px 48px;background:var(--laton);color:var(--tinta)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="inicio">
+  <h1>La Brújula Sedienta</h1>
+  <p>Apunta a tu próximo trago. Cuando el iPhone lo pida, permite la <b>ubicación</b> y el <b>movimiento y orientación</b>.</p>
+  <button id="zarpar">Zarpar</button>
+</div>
+
+<div id="app">
+  <h1>La Brújula Sedienta</h1>
+  <div id="estado">Esperando…</div>
+
+  <div id="caja">
+    <svg viewBox="-170 -170 340 340" aria-label="Brújula">
+      <defs>
+        <radialGradient id="laton" cx="35%" cy="30%" r="80%">
+          <stop offset="0" stop-color="#f6dc9c"/><stop offset=".55" stop-color="#b8893c"/><stop offset="1" stop-color="#5e4119"/>
+        </radialGradient>
+        <radialGradient id="pergamino">
+          <stop offset=".5" stop-color="#efe0b8"/><stop offset="1" stop-color="#c3a36a"/>
+        </radialGradient>
+      </defs>
+      <circle r="166" fill="url(#laton)"/>
+      <circle r="150" fill="#3a2511"/>
+      <circle r="144" fill="url(#pergamino)"/>
+      <g id="remaches" fill="#3a2511"></g>
+      <g id="rosa">
+        <g id="marcas" stroke="#2c1d10"></g>
+        <path fill="#8a6a38" opacity=".55" transform="rotate(45)" d="M0-82L11-11L82 0L11 11L0 82L-11 11L-82 0L-11-11Z"/>
+        <path fill="#2c1d10" opacity=".7" d="M0-104L12-12L104 0L12 12L0 104L-12 12L-104 0L-12-12Z"/>
+        <g fill="#2c1d10" font-size="22" font-weight="700" text-anchor="middle" font-family="Palatino,Georgia,serif">
+          <text y="-110" fill="#b5462f">N</text>
+          <text y="-110" transform="rotate(90)">E</text>
+          <text y="-110" transform="rotate(180)">S</text>
+          <text y="-110" transform="rotate(270)">O</text>
+        </g>
+      </g>
+      <g id="aguja">
+        <path d="M0-134L19-92L7-97L6 0L-6 0L-7-97L-19-92Z" fill="#b5462f" stroke="#2c1d10" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-6 0L6 0L4 70L16 94L0 84L-16 94L-4 70Z" fill="#1b3a3f" stroke="#2c1d10" stroke-width="2.5" stroke-linejoin="round"/>
+      </g>
+      <circle r="19" fill="url(#laton)" stroke="#2c1d10" stroke-width="2.5"/>
+      <circle r="5" fill="#2c1d10"/>
+    </svg>
+  </div>
+
+  <div id="ficha">
+    <div id="dist">—</div>
+    <div id="nombre">Sin rumbo todavía</div>
+    <div id="detalle"></div>
+  </div>
+
+  <div class="fila">
+    <button id="otro" disabled>Siguiente ⟳</button>
+    <button id="mapa" disabled>Abrir en Mapas</button>
+    <button id="marcar" disabled>Marcar aquí</button>
+  </div>
+
+  <div class="fila" id="modos">
+    <button data-modo="botilleria"><span>🍾</span>Botillería</button>
+    <button data-modo="bar"><span>🍺</span>Bares</button>
+    <button data-modo="rey"><span>👑</span>Micheladas</button>
+    <button data-modo="disco"><span>🪩</span>Discos</button>
+  </div>
+  <div id="pie">Datos © colaboradores de OpenStreetMap · Confirma que esté abierto</div>
+</div>
+
+<script>
+"use strict";
+const MODOS = {
+  botilleria: {titulo:"Botillería", filtros:['["shop"="alcohol"]','["shop"~"^(convenience|beverages|wine)$"]["name"~"botiller|licorer",i]']},
+  bar:        {titulo:"Bar",        filtros:['["amenity"~"^(bar|pub)$"]']},
+  rey:        {titulo:"Rey de las Micheladas", filtros:['["name"~"rey de (las )?michelada",i]']},
+  disco:      {titulo:"Discoteca",  filtros:['["amenity"="nightclub"]']}
+};
+
+// Sucursales publicadas por la cadena o la prensa. Puedes agregar o borrar líneas.
+const SUCURSALES_REY = [
+  "Pío Nono 105, Santiago", "Pío Nono 110, Recoleta", "Pío Nono 114, Santiago",
+  "Pío Nono 229, Providencia", "Pío Nono 420, Recoleta", "Avenida Italia 1571, Ñuñoa",
+  "Avenida Irarrázaval 3175, Ñuñoa", "Avenida Nueva Providencia 2020, Providencia",
+  "Avenida Providencia 455, Providencia", "Doctor Manuel Barros Borgoño 147, Providencia",
+  "Chacabuco 73, Maipú", "Colón 1175, San Bernardo", "Eyzaguirre 581, San Bernardo",
+  "Mall Plaza Tobalaba, Puente Alto"
+];
+
+const SERVIDORES = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const RADIOS = [1500, 5000, 15000];
+
+const $ = id => document.getElementById(id);
+const leer = (k,def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let modo = leer("modo","botilleria");
+if (!MODOS[modo]) modo = "botilleria";
+let yo = null, rumboTel = null, indice = 0, elegido = null, iniciado = false;
+const cache = {};                      // modo -> {centro, lugares, cargando, error, intento}
+let misLugares = leer("misLugares",[]);
+let geoRey = leer("geoRey",{});        // dirección -> {lat,lon,aprox} | null
+let ubicandoRey = false;
+
+// ---------- geometría ----------
+const rad = g => g*Math.PI/180;
+function distancia(a,b){
+  const dLat = rad(b.lat-a.lat), dLon = rad(b.lon-a.lon);
+  const h = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;
+  return 12742000*Math.asin(Math.sqrt(h));
+}
+function rumbo(a,b){
+  const y = Math.sin(rad(b.lon-a.lon))*Math.cos(rad(b.lat));
+  const x = Math.cos(rad(a.lat))*Math.sin(rad(b.lat)) - Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lon-a.lon));
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+const formato = m => m < 1000 ? `${Math.round(m/5)*5} m` : `${(m/1000).toFixed(1).replace(".",",")} km`;
+
+// ---------- datos ----------
+async function consultar(consulta){
+  for (const url of SERVIDORES){
+    const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), 20000);
+    try {
+      const r = await fetch(url,{method:"POST", body:new URLSearchParams({data:consulta}), signal:ctl.signal});
+      if (r.ok) {
+        const j = await r.json();
+        // Overpass responde 200 con "remark" cuando la consulta falla a medias
+        if (!(j.remark && !j.elements.length)) return j.elements;
+      }
+    } catch {} finally { clearTimeout(t); }
+  }
+  throw new Error("sin respuesta");
+}
+
+async function buscar(m){
+  const c = cache[m] ||= {lugares:[], centro:null, cargando:false, error:false, intento:0};
+  if (c.cargando || !yo) return;
+  if (c.error && Date.now()-c.intento < 15000) return;
+  if (!c.error && c.centro && distancia(c.centro,yo) < 400) return;
+  c.cargando = true; c.error = false; c.intento = Date.now();
+  const centro = {...yo};
+  pintar();
+  try {
+    let lugares = [];
+    for (const r of (m==="rey" ? [20000] : RADIOS)){
+      const cuerpo = MODOS[m].filtros.map(f=>`nwr${f}(around:${r},${centro.lat},${centro.lon});`).join("");
+      const els = await consultar(`[out:json][timeout:18];(${cuerpo});out center tags;`);
+      lugares = els.map(e=>{
+        const t = e.tags||{};
+        return {
+          id:`${e.type}/${e.id}`, lat:e.lat??e.center?.lat, lon:e.lon??e.center?.lon,
+          nombre:t.name || `${MODOS[m].titulo} sin nombre`,
+          detalle:[t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ")
+        };
+      }).filter(l=>l.lat!=null);
+      if (lugares.length >= 3) break;
+    }
+    c.lugares = lugares; c.centro = centro;
+  } catch { c.error = true; }
+  c.cargando = false;
+  pintar();
+}
+
+async function ubicarRey(){
+  if (ubicandoRey) return;
+  ubicandoRey = true;
+  for (const dir of SUCURSALES_REY){
+    if (geoRey[dir] !== undefined) continue;
+    try {
+      const q = new URLSearchParams({q:`${dir}, Chile`, format:"jsonv2", limit:"1", countrycodes:"cl"});
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`);
+      if (!r.ok) break;
+      const [p] = await r.json();
+      geoRey[dir] = p ? {lat:+p.lat, lon:+p.lon, aprox:p.addresstype==="road" || p.category==="highway"} : null;
+      guardar("geoRey",geoRey);
+      pintar();
+    } catch { break; }
+    await new Promise(ok=>setTimeout(ok,1100));   // límite de uso: 1 consulta por segundo
+  }
+  ubicandoRey = false;
+  pintar();
+}
+
+function candidatos(){
+  if (!yo) return [];
+  const mios = misLugares.filter(l=>l.modo===modo);
+  let lista = [...mios, ...(cache[modo]?.lugares||[])];
+  if (modo==="rey"){
+    for (const dir of SUCURSALES_REY){
+      const g = geoRey[dir];
+      if (!g) continue;
+      if (lista.some(l=>distancia(l,g)<25 && !l.direccion)) continue;
+      lista.push({id:`rey/${dir}`, lat:g.lat, lon:g.lon, nombre:"El Rey de las Micheladas",
+        detalle:(g.aprox?"≈ aprox. · ":"")+dir, direccion:dir});
+    }
+  }
+  return lista.map(l=>({...l, d:distancia(yo,l)})).sort((a,b)=>a.d-b.d).slice(0,12);
+}
+
+// ---------- pantalla ----------
+function pintar(){
+  document.querySelectorAll("#modos button").forEach(b=>b.classList.toggle("activo", b.dataset.modo===modo));
+  const lista = candidatos(), c = cache[modo];
+  // Mantiene el destino elegido aunque lleguen resultados nuevos
+  let i = indice && elegido ? lista.findIndex(l=>l.id===elegido.id) : 0;
+  if (i < 0) i = 0;
+  indice = i;
+  elegido = lista[i] || null;
+
+  $("dist").textContent = elegido ? formato(elegido.d) : "—";
+  $("nombre").textContent = elegido ? elegido.nombre
+    : !yo ? "Buscando tu posición…"
+    : c?.cargando || (modo==="rey" && ubicandoRey) ? "Oteando el horizonte…"
+    : c?.error ? "No hubo respuesta del mapa" : "Nada cerca en el mapa";
+  $("detalle").textContent = elegido ? (elegido.detalle || `Opción ${i+1} de ${lista.length}`)
+    : c?.error ? "Reintentando en unos segundos" : "";
+  $("otro").disabled = lista.length < 2;
+  $("mapa").disabled = !elegido;
+  $("marcar").disabled = !yo;
+  $("marcar").textContent = elegido?.mio ? "Borrar marca" : "Marcar aquí";
+
+  const partes = [];
+  if (yo) partes.push(`GPS ±${Math.round(yo.precision)} m`);
+  if (rumboTel === null) partes.push("sin señal de brújula");
+  if (elegido && elegido.d < 25) partes.push("¡Tierra a la vista!");
+  $("estado").textContent = partes.join(" · ") || "Esperando…";
+}
+
+// ---------- aguja ----------
+let angAguja = 0, angRosa = 0;
+const acercar = (actual,meta) => actual + (((meta-actual)%360+540)%360-180)*0.15;
+function animar(t){
+  const tel = rumboTel ?? 0;
+  const meta = elegido && yo ? rumbo(yo,elegido)-tel : (t/12)%360;  // sin destino, gira
+  angAguja = acercar(angAguja, meta);
+  angRosa = acercar(angRosa, -tel);
+  $("aguja").setAttribute("transform",`rotate(${angAguja.toFixed(2)})`);
+  $("rosa").setAttribute("transform",`rotate(${angRosa.toFixed(2)})`);
+  requestAnimationFrame(animar);
+}
+
+// ---------- sensores ----------
+function alOrientar(e){
+  if (typeof e.webkitCompassHeading !== "number" || e.webkitCompassAccuracy < 0) return;
+  const giro = screen.orientation?.angle ?? window.orientation ?? 0;
+  const primera = rumboTel === null;
+  rumboTel = (e.webkitCompassHeading + giro + 360) % 360;
+  if (primera) pintar();
+}
+
+function actualizar(){
+  buscar(modo);
+  if (modo==="rey" && yo) ubicarRey();
+  pintar();
+}
+
+async function pantallaEncendida(){
+  try { await navigator.wakeLock?.request("screen"); } catch {}
+}
+
+$("zarpar").addEventListener("click", async ()=>{
+  if (iniciado) return;
+  iniciado = true;
+  // iOS exige pedir este permiso directamente desde el toque
+  const D = window.DeviceOrientationEvent;
+  const permiso = D?.requestPermission ? D.requestPermission().catch(()=>"denied") : Promise.resolve("granted");
+  if (!navigator.geolocation) $("estado").textContent = "Este navegador no entrega ubicación";
+  else navigator.geolocation.watchPosition(p=>{
+      yo = {lat:p.coords.latitude, lon:p.coords.longitude, precision:p.coords.accuracy};
+      actualizar();
+    }, err=>{
+      $("estado").textContent = err.code===1 ? "Activa la ubicación en Ajustes" : "No encuentro tu posición";
+    }, {enableHighAccuracy:true, maximumAge:5000});
+  $("inicio").hidden = true;
+  if (await permiso === "granted") window.addEventListener("deviceorientation", alOrientar);
+  pantallaEncendida();
+  requestAnimationFrame(animar);
+  setInterval(()=>{ if (yo) buscar(modo); }, 16000);
+});
+
+document.addEventListener("visibilitychange", ()=>{ if (iniciado && !document.hidden) pantallaEncendida(); });
+
+$("modos").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if (!b) return;
+  modo = b.dataset.modo; indice = 0; elegido = null;
+  guardar("modo",modo);
+  actualizar();
+});
+
+$("otro").addEventListener("click", ()=>{
+  const lista = candidatos();
+  if (!lista.length) return;
+  indice = (indice+1) % lista.length;
+  elegido = lista[indice];
+  pintar();
+});
+
+$("mapa").addEventListener("click", ()=>{
+  if (!elegido) return;
+  const destino = elegido.direccion ? `${elegido.direccion}, Chile` : `${elegido.lat},${elegido.lon}`;
+  location.href = `https://maps.apple.com/?${new URLSearchParams({daddr:destino, dirflg:"w"})}`;
+});
+
+// Botón en dos toques, sin cuadros de diálogo
+let armado = null;
+$("marcar").addEventListener("click", ()=>{
+  if (!yo) return;
+  if (!armado){
+    $("marcar").textContent = "¿Seguro?";
+    armado = setTimeout(()=>{ armado = null; pintar(); }, 3000);
+    return;
+  }
+  clearTimeout(armado); armado = null;
+  if (elegido?.mio) misLugares = misLugares.filter(l=>l.id!==elegido.id);
+  else misLugares.push({id:`mio/${Date.now()}`, mio:true, modo, lat:yo.lat, lon:yo.lon,
+    nombre:`Mi ${MODOS[modo].titulo.toLowerCase()}`, detalle:"Marcado por ti"});
+  guardar("misLugares",misLugares);
+  indice = 0; elegido = null;
+  pintar();
+});
+
+// ---------- adornos ----------
+(function(){
+  const crear = (tipo,attrs,padre)=>{
+    const n = document.createElementNS("http://www.w3.org/2000/svg",tipo);
+    for (const k in attrs) n.setAttribute(k,attrs[k]);
+    $(padre).appendChild(n);
+  };
+  for (let g=0; g<360; g+=6)
+    crear("line",{y1:-141, y2:g%30===0?-129:-135, "stroke-width":g%30===0?2.5:1, transform:`rotate(${g})`},"marcas");
+  for (let g=0; g<360; g+=30)
+    crear("circle",{cy:-158, r:3.5, transform:`rotate(${g})`},"remaches");
+  pintar();
+})();
+</script>
+</body>
+</html>
