@@ -3,29 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>La Brújula Sedienta</title>
+<title>El Cíclope</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Brújula">
-<meta name="theme-color" content="#0f2226">
+<meta name="apple-mobile-web-app-title" content="El Cíclope">
+<meta name="theme-color" content="#1b1d20">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=EB+Garamond:wght@500;700&amp;display=swap">
 <style>
-  :root{--mar:#0f2226;--mar2:#1b3a3f;--laton:#c69a4a;--laton2:#f0d08a;--perg:#ead9b0;--tinta:#2c1d10;--coral:#b5462f}
+  :root{--mar:#08090a;--mar2:#45484d;--laton:#c9993f;--laton2:#f0d597;--perg:#e8e9ec;--tinta:#221506}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
   html,body{height:100%;overflow:hidden;background:var(--mar)}
-  body{font-family:"Palatino","Palatino Linotype",Georgia,serif;color:var(--perg);
+  body{font-family:'EB Garamond',Georgia,serif;color:var(--perg);
     background:radial-gradient(circle at 50% 35%,var(--mar2),var(--mar) 75%)}
   #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
     padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 8px)}
-  h1{font-size:21px;font-weight:700;letter-spacing:.04em;color:var(--laton2)}
+  h1{font-family:'Pirata One',Georgia,serif;font-size:28px;font-weight:400;color:var(--laton2)}
   #estado{font-size:13px;opacity:.8;margin-top:2px;min-height:17px;text-align:center}
-  #caja{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:6px 0}
-  #caja svg{width:100%;height:100%;max-height:400px}
-  #ficha{width:100%;max-width:420px;text-align:center;background:var(--perg);color:var(--tinta);
-    border-radius:14px;padding:10px 12px;box-shadow:inset 0 0 28px rgba(120,80,30,.35)}
-  #dist{font-size:34px;font-weight:700;line-height:1.1}
+  #caja{flex:1;min-height:0;width:100%;position:relative;display:flex;align-items:center;justify-content:center;padding:6px 0}
+  #escena{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;perspective:950px}
+  #cuerpo{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform:rotateX(30deg) rotateY(-14deg)}
+  #cuerpo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .canto{position:absolute;inset:5px;border-radius:50%}
+  #sombra{position:absolute;inset:-4px;border-radius:50%;transform:translateZ(-60px) translateY(24px);
+    background:radial-gradient(circle,rgba(0,0,0,.72) 48%,rgba(0,0,0,0) 70%)}
+  #vidrio{position:absolute;inset:36px;border-radius:50%;transform:translateZ(34px);pointer-events:none;
+    box-shadow:inset 0 -12px 30px rgba(50,30,5,.34),inset 0 4px 9px rgba(255,255,255,.45)}
+  #ficha{width:100%;max-width:420px;text-align:center;background:#16171a;border:1px solid var(--laton);
+    border-radius:14px;padding:10px 12px}
+  #dist{font-family:'Pirata One',Georgia,serif;font-size:40px;line-height:1.05;color:var(--laton2)}
   #nombre{font-size:17px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #detalle{font-size:13px;min-height:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .fila{display:flex;gap:8px;width:100%;max-width:420px;margin-top:8px}
@@ -35,13 +43,15 @@
   #modos button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:8px 2px}
   #modos button span{font-size:22px;line-height:1.2}
   #modos button.activo{background:var(--laton);color:var(--tinta);font-weight:700}
-  #pie{font-size:10px;opacity:.55;margin-top:6px}
+  #credito{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);font-size:11px;opacity:.55}
+  #credito a{color:inherit}
+  #estado:empty{display:none}
   #inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:16px;padding:32px;text-align:center;background:radial-gradient(circle at 50% 35%,var(--mar2),var(--mar) 75%);z-index:5}
   #inicio p{max-width:300px;line-height:1.45}
   #zarpar{flex:none;font-size:22px;font-weight:700;padding:14px 48px;background:var(--laton);color:var(--tinta)}
   #mapaPC{display:none;width:100%;height:100%;border:2px solid var(--laton);border-radius:14px;background:var(--perg)}
-  body.pc #caja svg{display:none}
+  body.pc #escena{display:none}
   body.pc #mapaPC{display:block}
   body.pc #caja,body.pc #ficha,body.pc .fila{max-width:900px}
   [hidden]{display:none!important}
@@ -50,48 +60,95 @@
 <body>
 
 <div id="inicio">
-  <h1>La Brújula Sedienta</h1>
+  <h1>El Cíclope</h1>
   <p id="ayuda">Apunta a tu próximo trago. Cuando el iPhone lo pida, permite la <b>ubicación</b> y el <b>movimiento y orientación</b>.</p>
   <button id="zarpar">Zarpar</button>
+  <div id="credito">Datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a></div>
 </div>
 
 <div id="app">
-  <h1>La Brújula Sedienta</h1>
-  <div id="estado">Esperando…</div>
+  <div id="estado"></div>
 
   <div id="caja">
     <iframe id="mapaPC" title="Mapa" loading="lazy" referrerpolicy="no-referrer"></iframe>
-    <svg viewBox="-170 -170 340 340" aria-label="Brújula">
-      <defs>
-        <radialGradient id="laton" cx="35%" cy="30%" r="80%">
-          <stop offset="0" stop-color="#f6dc9c"/><stop offset=".55" stop-color="#b8893c"/><stop offset="1" stop-color="#5e4119"/>
-        </radialGradient>
-        <radialGradient id="pergamino">
-          <stop offset=".5" stop-color="#efe0b8"/><stop offset="1" stop-color="#c3a36a"/>
-        </radialGradient>
-      </defs>
-      <circle r="166" fill="url(#laton)"/>
-      <circle r="150" fill="#3a2511"/>
-      <circle r="144" fill="url(#pergamino)"/>
-      <g id="remaches" fill="#3a2511"></g>
-      <g id="rosa">
-        <g id="marcas" stroke="#2c1d10"></g>
-        <path fill="#8a6a38" opacity=".55" transform="rotate(45)" d="M0-82L11-11L82 0L11 11L0 82L-11 11L-82 0L-11-11Z"/>
-        <path fill="#2c1d10" opacity=".7" d="M0-104L12-12L104 0L12 12L0 104L-12 12L-104 0L-12-12Z"/>
-        <g fill="#2c1d10" font-size="22" font-weight="700" text-anchor="middle" font-family="Palatino,Georgia,serif">
-          <text y="-110" fill="#b5462f">N</text>
-          <text y="-110" transform="rotate(90)">E</text>
-          <text y="-110" transform="rotate(180)">S</text>
-          <text y="-110" transform="rotate(270)">O</text>
+    <div id="escena" role="img" aria-label="Brújula">
+      <div id="cuerpo">
+      <div id="sombra"></div>
+      <div class="canto" style="background:#1c0f06;transform:translateZ(-35px)"></div><div class="canto" style="background:#1c0f06;transform:translateZ(-32.5px)"></div><div class="canto" style="background:#1c0f06;transform:translateZ(-30px)"></div><div class="canto" style="background:#3d2210;transform:translateZ(-27.5px)"></div><div class="canto" style="background:#3d2210;transform:translateZ(-25px)"></div><div class="canto" style="background:#d9ab52;transform:translateZ(-22.5px)"></div><div class="canto" style="background:#3d2210;transform:translateZ(-20px)"></div><div class="canto" style="background:#3d2210;transform:translateZ(-17.5px)"></div><div class="canto" style="background:#5a3317;transform:translateZ(-15px)"></div><div class="canto" style="background:#5a3317;transform:translateZ(-12.5px)"></div><div class="canto" style="background:#d9ab52;transform:translateZ(-10px)"></div><div class="canto" style="background:#5a3317;transform:translateZ(-7.5px)"></div><div class="canto" style="background:#5a3317;transform:translateZ(-5px)"></div><div class="canto" style="background:#5a3317;transform:translateZ(-2.5px)"></div>
+      <svg aria-hidden="true" viewBox="-150 -150 300 300" style="transform: translateZ(-16px)">
+        <circle cy="-176" r="22" fill="none" stroke="#4d3510" stroke-width="10"/>
+        <circle cy="-176" r="22" fill="none" stroke="#c9993f" stroke-width="6"/>
+        <path d="M-17-188A22 22 0 0 1 8-196" fill="none" stroke="#ffe9ac" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="-15" y="-163" width="30" height="14" rx="3" fill="#b3822f" stroke="#4d3510" stroke-width="2"/>
+        <path d="M-9-161v10M-3-161v10M3-161v10M9-161v10" stroke="#5f4214" stroke-width="2"/>
+        <rect x="-9" y="-150" width="18" height="14" fill="#8d6422"/>
+      </svg>
+      <svg aria-hidden="true" viewBox="-150 -150 300 300" style="transform: translateZ(2px)">
+        <defs>
+          <linearGradient id="bronce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe6a3"/><stop offset=".22" stop-color="#a87628"/><stop offset=".48" stop-color="#e9c36c"/><stop offset=".72" stop-color="#6f4b16"/><stop offset="1" stop-color="#c99a45"/></linearGradient>
+          <radialGradient id="madera" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#8a5226"/><stop offset=".55" stop-color="#57300f"/><stop offset="1" stop-color="#2a1507"/></radialGradient>
+          <radialGradient id="pergamino" cx=".46" cy=".42" r=".62"><stop offset="0" stop-color="#f7e9c4"/><stop offset=".72" stop-color="#e2c78c"/><stop offset="1" stop-color="#9a733a"/></radialGradient>
+        </defs>
+        <circle r="145" fill="url(#madera)" stroke="#1c0f06" stroke-width="2"/>
+        <circle r="139" fill="none" stroke="#2a1608" stroke-width="1.4" stroke-dasharray="70 9 34 15 112 22" opacity=".75"/>
+        <circle r="133" fill="none" stroke="#a06a35" stroke-width="1" stroke-dasharray="40 24 96 12 22 38" opacity=".55"/>
+        <circle r="127" fill="none" stroke="#2a1608" stroke-width="1.6" stroke-dasharray="120 18 48 30" opacity=".7"/>
+        <circle r="122" fill="none" stroke="#8a5628" stroke-width="1" stroke-dasharray="18 14 64 26" opacity=".5"/>
+        <circle r="143" fill="none" stroke="url(#bronce)" stroke-width="4"/>
+        <circle r="118" fill="none" stroke="url(#bronce)" stroke-width="7"/>
+        <g fill="url(#bronce)" stroke="#3a2608" stroke-width="1"><circle cx="92" cy="-92" r="4.5"/><circle cx="92" cy="92" r="4.5"/><circle cx="-92" cy="92" r="4.5"/><circle cx="-92" cy="-92" r="4.5"/><circle cx="130" r="4.5"/><circle cx="-130" r="4.5"/><circle cy="130" r="4.5"/></g>
+        <g transform="scale(.92)">
+        <circle r="125" fill="#2b1c07"/>
+        <circle r="120" fill="url(#pergamino)"/>
+
+        <path d="M-62 48h.1M-55 56h.1M70-40h.1M44 78h.1M-84-18h.1M30-88h.1M86 36h.1M-20 96h.1" stroke="#8a5b22" stroke-width="5" stroke-linecap="round" opacity=".4"/>
+        <circle cx="-48" cy="60" r="13" fill="#9c6a2a" opacity=".13"/>
+        <circle cx="66" cy="-52" r="18" fill="#9c6a2a" opacity=".1"/>
+
+        <g id="rosa">
+        <circle r="115" fill="none" stroke="#3b260b" stroke-width="1"/>
+        <circle r="111" fill="none" stroke="#3b260b" stroke-width="7" stroke-dasharray="0.8 5.01"/>
+        <circle r="106" fill="none" stroke="#3b260b" stroke-width="1"/>
+        <circle r="88" fill="none" stroke="#3b260b" stroke-width=".8"/>
+        <g fill="#3b260b" font-size="9" font-weight="700" font-family="'EB Garamond', serif" text-anchor="middle">
+          <text transform="rotate(30)" y="-96">30</text><text transform="rotate(60)" y="-96">60</text><text transform="rotate(120)" y="-96">120</text><text transform="rotate(150)" y="-96">150</text><text transform="rotate(210)" y="-96">210</text><text transform="rotate(240)" y="-96">240</text><text transform="rotate(300)" y="-96">300</text><text transform="rotate(330)" y="-96">330</text>
         </g>
-      </g>
-      <g id="aguja">
-        <path d="M0-134L19-92L7-97L6 0L-6 0L-7-97L-19-92Z" fill="#b5462f" stroke="#2c1d10" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M-6 0L6 0L4 70L16 94L0 84L-16 94L-4 70Z" fill="#1b3a3f" stroke="#2c1d10" stroke-width="2.5" stroke-linejoin="round"/>
-      </g>
-      <circle r="19" fill="url(#laton)" stroke="#2c1d10" stroke-width="2.5"/>
-      <circle r="5" fill="#2c1d10"/>
-    </svg>
+
+        <path transform="rotate(22.5)" d="M0-58L3-8L58 0L8 3L0 58L-3 8L-58 0L-8-3Z" fill="#a8843f"/>
+        <path transform="rotate(67.5)" d="M0-58L3-8L58 0L8 3L0 58L-3 8L-58 0L-8-3Z" fill="#a8843f"/>
+        <path d="M0-62L9-22L44-44L22-9L62 0L22 9L44 44L9 22L0 62L-9 22L-44 44L-22 9L-62 0L-22-9L-44-44L-9-22Z" fill="#4a3112"/>
+        <path d="M0-62L9-22L0 0ZM62 0L22 9L0 0ZM0 62L-9 22L0 0ZM-62 0L-22-9L0 0ZM44-44L22-9L0 0ZM44 44L9 22L0 0ZM-44 44L-22 9L0 0ZM-44-44L-9-22L0 0Z" fill="#c89b4c"/>
+
+        <g fill="#2e1d07" font-family="'Pirata One', serif" font-size="25" text-anchor="middle"><text y="-68">N</text><text x="76" y="9">E</text><text y="85">S</text><text x="-76" y="9">O</text></g>
+        <g fill="#5a3f17" font-family="'Pirata One', serif" font-size="13" text-anchor="middle"><text x="52" y="-49">NE</text><text x="52" y="58">SE</text><text x="-52" y="58">SO</text><text x="-52" y="-49">NO</text></g>
+        </g>
+        <text y="38" fill="#3b260b" font-family="'EB Garamond', serif" font-size="9" font-weight="700" letter-spacing="2" text-anchor="middle">EL CÍCLOPE</text>
+        </g>
+      </svg>
+      <svg aria-hidden="true" viewBox="-150 -150 300 300" id="sombraAguja" style="transform: translateZ(6px); opacity: .28">
+        <g transform="scale(.92)">
+        <path d="M0-102L10-62L4-14L10 0L4 14L7 62L0 80L-7 62L-4 14L-10 0L-4-14L-10-62Z" fill="#241402"/>
+        </g>
+      </svg>
+      <svg aria-hidden="true" viewBox="-150 -150 300 300" id="aguja" style="transform: translateZ(22px)">
+        <g transform="scale(.92)">
+        <path d="M0-102L10-62L4-14L0 0Z" fill="#33353b"/>
+        <path d="M0-102L-10-62L-4-14L0 0Z" fill="#08090a"/>
+        <path d="M0 80L7 62L4 14L0 0Z" fill="#e8c474"/>
+        <path d="M0 80L-7 62L-4 14L0 0Z" fill="#8d6422"/>
+        <path d="M-13 76Q0 100 13 76Q0 87-13 76Z" fill="#b3822f" stroke="#4d3510" stroke-width="1"/>
+        </g>
+      </svg>
+      <svg aria-hidden="true" viewBox="-150 -150 300 300" style="transform: translateZ(25px)">
+        <g transform="scale(.92)">
+        <defs><radialGradient id="perla" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".16" stop-color="#9aa3b5"/><stop offset=".48" stop-color="#2b2e38"/><stop offset=".85" stop-color="#050507"/><stop offset="1" stop-color="#3d4250"/></radialGradient></defs>
+        <circle r="16" fill="#e9c36c" stroke="#4d3510" stroke-width="2"/>
+        <circle r="13" fill="url(#perla)"/>
+        </g>
+      </svg>
+      <div id="vidrio"></div>
+      </div>
+    </div>
   </div>
 
   <div id="ficha">
@@ -113,7 +170,6 @@
     <button data-modo="rey"><span>👑</span>Micheladas</button>
     <button data-modo="disco"><span>🪩</span>Discos</button>
   </div>
-  <div id="pie">Datos © colaboradores de OpenStreetMap · Confirma que esté abierto</div>
 </div>
 
 <script>
@@ -151,6 +207,7 @@ const cache = {};                      // modo -> {centro, lugares, cargando, er
 let misLugares = leer("misLugares",[]);
 let geoRey = leer("geoRey",{});        // dirección -> {lat,lon,aprox} | null
 let ubicandoRey = false;
+let errorGPS = "";
 
 // ---------- geometría ----------
 const rad = g => g*Math.PI/180;
@@ -271,10 +328,10 @@ function pintar(){
   $("marcar").textContent = elegido?.mio ? "Borrar marca" : "Marcar aquí";
 
   const partes = [];
-  if (yo) partes.push(`GPS ±${Math.round(yo.precision)} m`);
+  if (errorGPS) partes.push(errorGPS);
   if (!esPC && rumboTel === null) partes.push("sin señal de brújula");
   if (elegido && elegido.d < 25) partes.push("¡Tierra a la vista!");
-  $("estado").textContent = partes.join(" · ") || "Esperando…";
+  $("estado").textContent = partes.join(" · ");
 }
 
 // ---------- mapa en PC ----------
@@ -295,21 +352,55 @@ function abrir(url){
   else location.href = url;
 }
 
-// ---------- aguja ----------
+// ---------- aguja e inclinación ----------
 let angAguja = 0, angRosa = 0;
+let ladeo = {x:30, y:-14}, ladeoMeta = {x:30, y:-14};   // grados; así se ve mientras no hay sensor
+const limitar = (v,min,max) => Math.min(max, Math.max(min, v));
 const acercar = (actual,meta) => actual + (((meta-actual)%360+540)%360-180)*0.15;
 function animar(t){
   const tel = rumboTel ?? 0;
   const meta = elegido && yo ? rumbo(yo,elegido)-tel : (t/12)%360;  // sin destino, gira
   angAguja = acercar(angAguja, meta);
   angRosa = acercar(angRosa, -tel);
-  $("aguja").setAttribute("transform",`rotate(${angAguja.toFixed(2)})`);
+  ladeo.x += (ladeoMeta.x-ladeo.x)*0.12;                // suaviza el temblor de la mano
+  ladeo.y += (ladeoMeta.y-ladeo.y)*0.12;
+  const sx = ladeo.y*0.4, sy = 7+(ladeo.x-28)*0.25, a = angAguja.toFixed(2);
+  $("cuerpo").style.transform = `rotateX(${ladeo.x.toFixed(2)}deg) rotateY(${ladeo.y.toFixed(2)}deg)`;
+  $("aguja").style.transform = `translateZ(22px) rotate(${a}deg)`;
+  $("sombraAguja").style.transform = `translateZ(6px) translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${a}deg)`;
+  $("sombra").style.transform = `translateZ(-60px) translate(${sx.toFixed(1)}px,24px)`;
+  $("vidrio").style.background =
+    `radial-gradient(ellipse 52% 30% at ${(36-ladeo.y*0.8).toFixed(1)}% ${(22-(ladeo.x-28)*0.4).toFixed(1)}%,rgba(255,255,255,.3),rgba(255,255,255,0) 70%),`
+    + "radial-gradient(ellipse 28% 12% at 64% 84%,rgba(255,255,255,.24),rgba(255,255,255,0) 70%)";
   $("rosa").setAttribute("transform",`rotate(${angRosa.toFixed(2)})`);
   requestAnimationFrame(animar);
 }
 
+// La brújula compensa el movimiento del teléfono, como si se mantuviera horizontal
+function inclinar(e, giro){
+  if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
+  let frente = e.beta, costado = e.gamma;
+  if (giro === 90){ frente = -e.gamma; costado = e.beta; }
+  else if (giro === 270 || giro === -90){ frente = e.gamma; costado = -e.beta; }
+  else if (giro === 180){ frente = -e.beta; costado = -e.gamma; }
+  const estable = limitar((85-Math.abs(frente))/25, 0, 1);  // con el teléfono vertical el costado salta
+  ladeoMeta = {
+    x: limitar(12 + frente*0.6, 0, 52),
+    y: limitar(-costado*0.8, -30, 30) * estable
+  };
+}
+
+// La brújula crece o se achica según el espacio libre
+function ajustar(){
+  const c = $("caja"), s = Math.max(0.4, Math.min(1.2, c.clientWidth/320, c.clientHeight/375));
+  $("escena").style.transform = `translateY(${(22*s).toFixed(1)}px) scale(${s.toFixed(3)})`;
+}
+new ResizeObserver(ajustar).observe($("caja"));
+
 // ---------- sensores ----------
 function alOrientar(e){
+  const giro = screen.orientation?.angle ?? window.orientation ?? 0;
+  inclinar(e, giro);
   let grados;
   if (typeof e.webkitCompassHeading === "number"){            // iPhone
     if (e.webkitCompassAccuracy < 0) return;
@@ -317,7 +408,6 @@ function alOrientar(e){
   } else if (e.absolute && typeof e.alpha === "number"){      // Android
     grados = 360 - e.alpha;
   } else return;
-  const giro = screen.orientation?.angle ?? window.orientation ?? 0;
   const primera = rumboTel === null;
   rumboTel = (grados + giro + 360) % 360;
   if (primera) pintar();
@@ -339,12 +429,14 @@ $("zarpar").addEventListener("click", async ()=>{
   // iOS exige pedir este permiso directamente desde el toque
   const D = esPC ? null : window.DeviceOrientationEvent;
   const permiso = D?.requestPermission ? D.requestPermission().catch(()=>"denied") : Promise.resolve("granted");
-  if (!navigator.geolocation) $("estado").textContent = "Este navegador no entrega ubicación";
+  if (!navigator.geolocation){ errorGPS = "Este navegador no entrega ubicación"; pintar(); }
   else navigator.geolocation.watchPosition(p=>{
       yo = {lat:p.coords.latitude, lon:p.coords.longitude, precision:p.coords.accuracy};
+      errorGPS = "";
       actualizar();
     }, err=>{
-      $("estado").textContent = err.code===1 ? "Activa la ubicación en Ajustes" : "No encuentro tu posición";
+      errorGPS = err.code===1 ? "Activa la ubicación en Ajustes" : "No encuentro tu posición";
+      pintar();
     }, {enableHighAccuracy:true, maximumAge:5000});
   $("inicio").hidden = true;
   if (!esPC && await permiso === "granted"){
@@ -412,15 +504,6 @@ $("marcar").addEventListener("click", ()=>{
 
 // ---------- adornos ----------
 (function(){
-  const crear = (tipo,attrs,padre)=>{
-    const n = document.createElementNS("http://www.w3.org/2000/svg",tipo);
-    for (const k in attrs) n.setAttribute(k,attrs[k]);
-    $(padre).appendChild(n);
-  };
-  for (let g=0; g<360; g+=6)
-    crear("line",{y1:-141, y2:g%30===0?-129:-135, "stroke-width":g%30===0?2.5:1, transform:`rotate(${g})`},"marcas");
-  for (let g=0; g<360; g+=30)
-    crear("circle",{cy:-158, r:3.5, transform:`rotate(${g})`},"remaches");
   if (esPC){
     document.body.classList.add("pc");
     $("ayuda").textContent = "Encuentra tu próximo trago en el mapa. Cuando el navegador lo pida, permite la ubicación.";

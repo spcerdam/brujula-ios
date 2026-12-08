@@ -26,7 +26,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 8) {
-                Text("La Brújula Sedienta")
+                Text("El Cíclope")
                     .font(.system(size: 23, weight: .bold, design: .serif))
                     .foregroundColor(.latonClaro)
                 Text(estado)

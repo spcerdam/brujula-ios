@@ -1,4 +1,4 @@
-# La Brújula Sedienta (iPhone)
+# El Cíclope (iPhone)
 
 ## 1. Compilar el .ipa (gratis, en un Mac de GitHub)
 
