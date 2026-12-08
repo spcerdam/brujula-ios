@@ -40,6 +40,10 @@
     gap:16px;padding:32px;text-align:center;background:radial-gradient(circle at 50% 35%,var(--mar2),var(--mar) 75%);z-index:5}
   #inicio p{max-width:300px;line-height:1.45}
   #zarpar{flex:none;font-size:22px;font-weight:700;padding:14px 48px;background:var(--laton);color:var(--tinta)}
+  #mapaPC{display:none;width:100%;height:100%;border:2px solid var(--laton);border-radius:14px;background:var(--perg)}
+  body.pc #caja svg{display:none}
+  body.pc #mapaPC{display:block}
+  body.pc #caja,body.pc #ficha,body.pc .fila{max-width:900px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -47,7 +51,7 @@
 
 <div id="inicio">
   <h1>La Brújula Sedienta</h1>
-  <p>Apunta a tu próximo trago. Cuando el iPhone lo pida, permite la <b>ubicación</b> y el <b>movimiento y orientación</b>.</p>
+  <p id="ayuda">Apunta a tu próximo trago. Cuando el iPhone lo pida, permite la <b>ubicación</b> y el <b>movimiento y orientación</b>.</p>
   <button id="zarpar">Zarpar</button>
 </div>
 
@@ -56,6 +60,7 @@
   <div id="estado">Esperando…</div>
 
   <div id="caja">
+    <iframe id="mapaPC" title="Mapa" loading="lazy" referrerpolicy="no-referrer"></iframe>
     <svg viewBox="-170 -170 340 340" aria-label="Brújula">
       <defs>
         <radialGradient id="laton" cx="35%" cy="30%" r="80%">
@@ -97,7 +102,8 @@
 
   <div class="fila">
     <button id="otro" disabled>Siguiente ⟳</button>
-    <button id="mapa" disabled>Abrir en Mapas</button>
+    <button id="mapa" disabled>Ruta</button>
+    <button id="todos" disabled>Buscar en Maps</button>
     <button id="marcar" disabled>Marcar aquí</button>
   </div>
 
@@ -113,10 +119,10 @@
 <script>
 "use strict";
 const MODOS = {
-  botilleria: {titulo:"Botillería", filtros:['["shop"="alcohol"]','["shop"~"^(convenience|beverages|wine)$"]["name"~"botiller|licorer",i]']},
-  bar:        {titulo:"Bar",        filtros:['["amenity"~"^(bar|pub)$"]']},
-  rey:        {titulo:"Rey de las Micheladas", filtros:['["name"~"rey de (las )?michelada",i]']},
-  disco:      {titulo:"Discoteca",  filtros:['["amenity"="nightclub"]']}
+  botilleria: {titulo:"Botillería", consulta:"[shop=alcohol]", enMapas:"botillería"},
+  bar:        {titulo:"Bar",        consulta:"[bar]", enMapas:"bar"},
+  rey:        {titulo:"Rey de las Micheladas", consulta:"Rey de las Micheladas", enMapas:"Rey de las Micheladas"},
+  disco:      {titulo:"Discoteca",  consulta:"[amenity=nightclub]", enMapas:"discoteca"}
 };
 
 // Sucursales publicadas por la cadena o la prensa. Puedes agregar o borrar líneas.
@@ -129,10 +135,12 @@ const SUCURSALES_REY = [
   "Mall Plaza Tobalaba, Puente Alto"
 ];
 
-const SERVIDORES = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
-const RADIOS = [1500, 5000, 15000];
+const RADIOS = [1000, 3000, 12000];   // medio lado del área de búsqueda, en metros
 
 const $ = id => document.getElementById(id);
+const ua = navigator.userAgent;
+const esIOS = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
+const esPC = !esIOS && !/Android|Mobi/.test(ua);
 const leer = (k,def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
 const guardar = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -159,23 +167,29 @@ function rumbo(a,b){
 const formato = m => m < 1000 ? `${Math.round(m/5)*5} m` : `${(m/1000).toFixed(1).replace(".",",")} km`;
 
 // ---------- datos ----------
-async function consultar(consulta){
-  for (const url of SERVIDORES){
-    const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), 20000);
+// Todas las consultas pasan por una fila: el servicio admite 1 por segundo
+let fila = Promise.resolve();
+function nominatim(params){
+  const turno = fila.then(async ()=>{
+    const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), 12000);
     try {
-      const r = await fetch(url,{method:"POST", body:new URLSearchParams({data:consulta}), signal:ctl.signal});
-      if (r.ok) {
-        const j = await r.json();
-        // Overpass responde 200 con "remark" cuando la consulta falla a medias
-        if (!(j.remark && !j.elements.length)) return j.elements;
-      }
-    } catch {} finally { clearTimeout(t); }
-  }
-  throw new Error("sin respuesta");
+      const q = new URLSearchParams({format:"jsonv2", countrycodes:"cl", ...params});
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, {signal:ctl.signal});
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  });
+  fila = turno.catch(()=>{}).then(()=>new Promise(ok=>setTimeout(ok,1100)));
+  return turno;
+}
+
+function area(c, metros){
+  const dLat = metros/111320, dLon = metros/(111320*Math.cos(rad(c.lat)));
+  return [c.lon-dLon, c.lat+dLat, c.lon+dLon, c.lat-dLat].map(n=>n.toFixed(5)).join(",");
 }
 
 async function buscar(m){
-  const c = cache[m] ||= {lugares:[], centro:null, cargando:false, error:false, intento:0};
+  const c = cache[m] ||= {lugares:leer(`lugares:${m}`,[]), centro:null, cargando:false, error:false, intento:0};
   if (c.cargando || !yo) return;
   if (c.error && Date.now()-c.intento < 15000) return;
   if (!c.error && c.centro && distancia(c.centro,yo) < 400) return;
@@ -185,19 +199,16 @@ async function buscar(m){
   try {
     let lugares = [];
     for (const r of (m==="rey" ? [20000] : RADIOS)){
-      const cuerpo = MODOS[m].filtros.map(f=>`nwr${f}(around:${r},${centro.lat},${centro.lon});`).join("");
-      const els = await consultar(`[out:json][timeout:18];(${cuerpo});out center tags;`);
-      lugares = els.map(e=>{
-        const t = e.tags||{};
-        return {
-          id:`${e.type}/${e.id}`, lat:e.lat??e.center?.lat, lon:e.lon??e.center?.lon,
-          nombre:t.name || `${MODOS[m].titulo} sin nombre`,
-          detalle:[t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" ")
-        };
-      }).filter(l=>l.lat!=null);
+      const res = await nominatim({q:MODOS[m].consulta, viewbox:area(centro,r), bounded:"1", limit:"40", addressdetails:"1"});
+      lugares = res.map(p=>({
+        id:`${p.osm_type}/${p.osm_id}`, lat:+p.lat, lon:+p.lon,
+        nombre:p.name || `${MODOS[m].titulo} sin nombre`,
+        detalle:[p.address?.road, p.address?.house_number].filter(Boolean).join(" ")
+      }));
       if (lugares.length >= 3) break;
     }
     c.lugares = lugares; c.centro = centro;
+    guardar(`lugares:${m}`, lugares);   // respaldo por si el servicio falla después
   } catch { c.error = true; }
   c.cargando = false;
   pintar();
@@ -209,15 +220,11 @@ async function ubicarRey(){
   for (const dir of SUCURSALES_REY){
     if (geoRey[dir] !== undefined) continue;
     try {
-      const q = new URLSearchParams({q:`${dir}, Chile`, format:"jsonv2", limit:"1", countrycodes:"cl"});
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?${q}`);
-      if (!r.ok) break;
-      const [p] = await r.json();
+      const [p] = await nominatim({q:`${dir}, Chile`, limit:"1"});
       geoRey[dir] = p ? {lat:+p.lat, lon:+p.lon, aprox:p.addresstype==="road" || p.category==="highway"} : null;
       guardar("geoRey",geoRey);
       pintar();
     } catch { break; }
-    await new Promise(ok=>setTimeout(ok,1100));   // límite de uso: 1 consulta por segundo
   }
   ubicandoRey = false;
   pintar();
@@ -259,13 +266,33 @@ function pintar(){
   $("otro").disabled = lista.length < 2;
   $("mapa").disabled = !elegido;
   $("marcar").disabled = !yo;
+  $("todos").disabled = !yo;
+  if (esPC) pintarMapa();
   $("marcar").textContent = elegido?.mio ? "Borrar marca" : "Marcar aquí";
 
   const partes = [];
   if (yo) partes.push(`GPS ±${Math.round(yo.precision)} m`);
-  if (rumboTel === null) partes.push("sin señal de brújula");
+  if (!esPC && rumboTel === null) partes.push("sin señal de brújula");
   if (elegido && elegido.d < 25) partes.push("¡Tierra a la vista!");
   $("estado").textContent = partes.join(" · ") || "Esperando…";
+}
+
+// ---------- mapa en PC ----------
+let mapaActual = "";
+function pintarMapa(){
+  if (!yo) return;
+  const aqui = `${yo.lat.toFixed(4)},${yo.lon.toFixed(4)}`;   // evita recargar por cada ajuste del GPS
+  const params = elegido
+    ? {saddr:aqui, daddr:`${elegido.lat},${elegido.lon}`, dirflg:"w", output:"embed"}
+    : {q:aqui, z:"15", output:"embed"};
+  const url = `https://maps.google.com/maps?${new URLSearchParams(params)}`;
+  if (url !== mapaActual) $("mapaPC").src = mapaActual = url;
+}
+
+// En PC abre otra pestaña; en el teléfono salta a la app de mapas
+function abrir(url){
+  if (esPC) window.open(url, "_blank", "noopener");
+  else location.href = url;
 }
 
 // ---------- aguja ----------
@@ -283,10 +310,16 @@ function animar(t){
 
 // ---------- sensores ----------
 function alOrientar(e){
-  if (typeof e.webkitCompassHeading !== "number" || e.webkitCompassAccuracy < 0) return;
+  let grados;
+  if (typeof e.webkitCompassHeading === "number"){            // iPhone
+    if (e.webkitCompassAccuracy < 0) return;
+    grados = e.webkitCompassHeading;
+  } else if (e.absolute && typeof e.alpha === "number"){      // Android
+    grados = 360 - e.alpha;
+  } else return;
   const giro = screen.orientation?.angle ?? window.orientation ?? 0;
   const primera = rumboTel === null;
-  rumboTel = (e.webkitCompassHeading + giro + 360) % 360;
+  rumboTel = (grados + giro + 360) % 360;
   if (primera) pintar();
 }
 
@@ -304,7 +337,7 @@ $("zarpar").addEventListener("click", async ()=>{
   if (iniciado) return;
   iniciado = true;
   // iOS exige pedir este permiso directamente desde el toque
-  const D = window.DeviceOrientationEvent;
+  const D = esPC ? null : window.DeviceOrientationEvent;
   const permiso = D?.requestPermission ? D.requestPermission().catch(()=>"denied") : Promise.resolve("granted");
   if (!navigator.geolocation) $("estado").textContent = "Este navegador no entrega ubicación";
   else navigator.geolocation.watchPosition(p=>{
@@ -314,9 +347,12 @@ $("zarpar").addEventListener("click", async ()=>{
       $("estado").textContent = err.code===1 ? "Activa la ubicación en Ajustes" : "No encuentro tu posición";
     }, {enableHighAccuracy:true, maximumAge:5000});
   $("inicio").hidden = true;
-  if (await permiso === "granted") window.addEventListener("deviceorientation", alOrientar);
+  if (!esPC && await permiso === "granted"){
+    const evento = !esIOS && "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(evento, alOrientar);
+  }
   pantallaEncendida();
-  requestAnimationFrame(animar);
+  if (!esPC) requestAnimationFrame(animar);
   setInterval(()=>{ if (yo) buscar(modo); }, 16000);
 });
 
@@ -341,7 +377,19 @@ $("otro").addEventListener("click", ()=>{
 $("mapa").addEventListener("click", ()=>{
   if (!elegido) return;
   const destino = elegido.direccion ? `${elegido.direccion}, Chile` : `${elegido.lat},${elegido.lon}`;
-  location.href = `https://maps.apple.com/?${new URLSearchParams({daddr:destino, dirflg:"w"})}`;
+  if (esIOS) return abrir(`https://maps.apple.com/?${new URLSearchParams({daddr:destino, dirflg:"w"})}`);
+  const p = {api:"1", destination:destino, travelmode:"walking"};
+  if (esPC && yo) p.origin = `${yo.lat},${yo.lon}`;
+  abrir(`https://www.google.com/maps/dir/?${new URLSearchParams(p)}`);
+});
+
+// Busca la categoría directamente en el mapa nativo, con sus propios datos
+$("todos").addEventListener("click", ()=>{
+  if (!yo) return;
+  const texto = MODOS[modo].enMapas, aqui = `${yo.lat},${yo.lon}`;
+  abrir(esIOS
+    ? `https://maps.apple.com/?${new URLSearchParams({q:texto, sll:aqui, z:"15"})}`
+    : `https://www.google.com/maps/search/${encodeURIComponent(texto)}/@${aqui},15z`);
 });
 
 // Botón en dos toques, sin cuadros de diálogo
@@ -373,6 +421,10 @@ $("marcar").addEventListener("click", ()=>{
     crear("line",{y1:-141, y2:g%30===0?-129:-135, "stroke-width":g%30===0?2.5:1, transform:`rotate(${g})`},"marcas");
   for (let g=0; g<360; g+=30)
     crear("circle",{cy:-158, r:3.5, transform:`rotate(${g})`},"remaches");
+  if (esPC){
+    document.body.classList.add("pc");
+    $("ayuda").textContent = "Encuentra tu próximo trago en el mapa. Cuando el navegador lo pida, permite la ubicación.";
+  }
   pintar();
 })();
 </script>
