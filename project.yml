@@ -1,0 +1,26 @@
+name: Brujula
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Brujula:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    scheme: {}
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Brújula
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: Para apuntar al local más cercano.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cl.simon.brujulasedienta
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

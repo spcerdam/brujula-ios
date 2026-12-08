@@ -1,0 +1,33 @@
+name: Compilar IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "project.yml", ".github/workflows/ipa.yml"]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generar proyecto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compilar sin firma
+        run: |
+          xcodebuild -project Brujula.xcodeproj -scheme Brujula -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Empaquetar IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Brujula.app Payload/
+          zip -qry Brujula.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Brujula-ipa
+          path: Brujula.ipa
+          retention-days: 7
